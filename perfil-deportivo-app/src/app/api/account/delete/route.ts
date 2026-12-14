@@ -7,6 +7,7 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { deleteAccountSchema } from "@/lib/validation/accountSchema";
 import { deleteAccount } from "@/lib/account/deleteAccount";
+import { reportToMonitor } from "@/lib/monitoring/reportToMonitor";
 
 export const runtime = "nodejs";
 
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     await deleteAccount(ctx.user.id);
   } catch (err) {
     console.error(`[account/delete] no se pudo completar la baja de ${ctx.user.id}`, err);
+    reportToMonitor(err, "/api/account/delete");
     return NextResponse.json(
       {
         error:

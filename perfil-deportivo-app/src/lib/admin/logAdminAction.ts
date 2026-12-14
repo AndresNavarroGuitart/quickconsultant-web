@@ -1,3 +1,4 @@
+import { reportToMonitor } from "@/lib/monitoring/reportToMonitor";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -27,5 +28,6 @@ export async function logAdminAction({
     });
   } catch (err) {
     console.error(`[logAdminAction] no se pudo registrar la accion "${action}"`, err);
+    reportToMonitor(err, "/lib/logAdminAction");
   }
 }
