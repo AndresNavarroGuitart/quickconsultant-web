@@ -1,3 +1,4 @@
+import { reportToMonitor } from "@/lib/monitoring/reportToMonitor";
 import { prisma } from "@/lib/prisma";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelMercadoPagoSubscriptions } from "@/lib/mercadopago/cancelSubscriptions";
@@ -34,6 +35,7 @@ export async function deleteAccount(userId: string) {
       `[deleteAccount] no se pudieron borrar archivos de Storage del usuario ${userId}`,
       err
     );
+    reportToMonitor(err, "/api/account/delete");
   }
 
   // 2) Base de datos: todo en una transacción para no dejar un estado a
@@ -60,6 +62,7 @@ export async function deleteAccount(userId: string) {
       `[deleteAccount] no se pudo borrar el usuario ${userId} de Supabase Auth`,
       err
     );
+    reportToMonitor(err, "/api/account/delete");
   }
 }
 

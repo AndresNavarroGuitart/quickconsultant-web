@@ -5,6 +5,7 @@ import { getMercadoPagoConfig } from "@/lib/mercadopago/client";
 import { SUBSCRIPTION_AMOUNT as AMOUNT, SUBSCRIPTION_CURRENCY as CURRENCY } from "@/lib/mercadopago/pricing";
 import { mapSubscriptionStatus } from "@/lib/mercadopago/statusMaps";
 import { SUBSCRIPTIONS_ENABLED } from "@/lib/subscription/config";
+import { reportToMonitor } from "@/lib/monitoring/reportToMonitor";
 import { prisma } from "@/lib/prisma";
 
 const PENDING_REUSE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -76,6 +77,7 @@ export async function POST() {
     // No se filtra err.message al usuario: puede traer detalle interno de
     // MercadoPago (y a veces en inglés). Queda en el log del servidor.
     console.error(`[mercadopago/checkout] error creando preapproval para ${ctx.user.id}`, err);
+    reportToMonitor(err, "/api/mercadopago/checkout");
     return NextResponse.json(
       { error: "No pudimos conectar con MercadoPago. Probá de nuevo en unos minutos." },
       { status: 502 }

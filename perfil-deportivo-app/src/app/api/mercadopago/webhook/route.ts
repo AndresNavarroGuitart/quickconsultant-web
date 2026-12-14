@@ -3,6 +3,7 @@ import { PreApproval, Payment, WebhookSignatureValidator, InvalidWebhookSignatur
 import { getMercadoPagoConfig } from "@/lib/mercadopago/client";
 import { mapSubscriptionStatus, mapPaymentStatus } from "@/lib/mercadopago/statusMaps";
 import { isFreeSubscription } from "@/lib/admin/freeSubscription";
+import { reportToMonitor } from "@/lib/monitoring/reportToMonitor";
 import { prisma } from "@/lib/prisma";
 import type { Subscription } from "@/generated/prisma/client";
 
@@ -206,6 +207,7 @@ async function fetchAuthorizedPayment(id: string): Promise<AuthorizedPaymentReso
     return (await res.json()) as AuthorizedPaymentResource;
   } catch (err) {
     console.error(`[mercadopago/webhook] error consultando authorized_payments/${id}`, err);
+    reportToMonitor(err, "/api/mercadopago/webhook");
     return null;
   }
 }
