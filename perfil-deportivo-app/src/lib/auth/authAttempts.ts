@@ -29,11 +29,16 @@ export function hashValue(value: string): string {
   return createHmac("sha256", hmacKey()).update(value.trim().toLowerCase()).digest("hex");
 }
 
-// IP del usuario. En Netlify, x-nf-client-connection-ip la pone la plataforma (no la puede inventar el
-// navegador); x-forwarded-for queda como respaldo para desarrollo. Solo se acepta si parece una IP.
+// IP del usuario, tomada SOLO del encabezado que indica AUTH_IP_HEADER. Sin esa variable devuelve null, y
+// entonces no se aplican los límites por IP ni se reenvía nada a Supabase; el límite por cuenta sigue igual.
+//
+// Está apagado a propósito: el 2026-12-15 se comprobó en producción que la IP que llegaba acá no era la del
+// usuario. Con una IP intermedia compartida, los fallos de uno frenarían a otros. Para activarlo, ver en
+// /api/admin/diagnostico-ip qué encabezado trae la IP real y que el navegador no lo pueda inventar.
 export function clientIp(headers: Headers): string | null {
-  const raw = headers.get("x-nf-client-connection-ip") ?? headers.get("x-forwarded-for")?.split(",")[0] ?? "";
-  const ip = raw.trim();
+  const name = process.env.AUTH_IP_HEADER?.trim();
+  if (!name) return null;
+  const ip = (headers.get(name)?.split(",")[0] ?? "").trim();
   return /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : null;
 }
 
