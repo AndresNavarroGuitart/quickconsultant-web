@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signUp } from "./actions";
 import Logo from "@/components/Logo";
 
 export default function SignupPage() {
@@ -19,25 +19,19 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
 
-    const supabase = createSupabaseBrowserClient();
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-        // Viaja en el user_metadata de Supabase; ensureUser.ts lo lee para
-        // no repetir el gate de /aceptar-terminos en el primer ingreso.
-        data: {
-          termsAcceptedAt: new Date().toISOString(),
-          ageConfirmedAt: new Date().toISOString(),
-        },
-      },
-    });
+    // El alta pasa por el servidor (actions.ts), que cuenta y frena las altas masivas. Los datos del
+    // user_metadata (términos y mayoría de edad) se completan allá, igual que antes.
+    let result: { error?: string };
+    try {
+      result = await signUp(email, password);
+    } catch {
+      result = { error: "No pudimos conectarnos. Probá de nuevo en unos segundos." };
+    }
 
     setLoading(false);
 
-    if (error) {
-      setError(error.message);
+    if (result.error) {
+      setError(result.error);
       return;
     }
 
