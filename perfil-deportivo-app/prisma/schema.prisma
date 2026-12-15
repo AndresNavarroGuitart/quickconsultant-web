@@ -358,3 +358,25 @@ model AdminActionLog {
   @@index([targetUserId])
   @@index([createdAt])
 }
+
+enum AuthAttemptKind {
+  LOGIN
+  SIGNUP
+}
+
+// Intentos de ingreso y de registro, para frenar ataques y contarlos para el monitor de proyectos
+// (ver src/lib/auth/authAttempts.ts). Sin datos personales en claro: email e IP se guardan como HMAC con
+// una clave del servidor, que sirve para contar y bloquear pero no para saber de quién se trata. Se borran
+// a los 30 días.
+model AuthAttempt {
+  id        BigInt          @id @default(autoincrement())
+  kind      AuthAttemptKind
+  emailHash String
+  ipHash    String?
+  success   Boolean
+  createdAt DateTime        @default(now())
+
+  @@index([emailHash, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+}

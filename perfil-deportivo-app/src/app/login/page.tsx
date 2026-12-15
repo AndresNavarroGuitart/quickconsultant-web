@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signIn } from "./actions";
 import Logo from "@/components/Logo";
 import WavyBanner from "@/components/WavyBanner";
 import TeamShieldIllustration from "@/components/TeamShieldIllustration";
@@ -20,16 +20,18 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const supabase = createSupabaseBrowserClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    // El ingreso pasa por el servidor (actions.ts), que cuenta y frena los intentos fallidos.
+    let result: { error?: string };
+    try {
+      result = await signIn(email, password);
+    } catch {
+      result = { error: "No pudimos conectarnos. Probá de nuevo en unos segundos." };
+    }
 
     setLoading(false);
 
-    if (error) {
-      setError("Email o contraseña incorrectos.");
+    if (result.error) {
+      setError(result.error);
       return;
     }
 
