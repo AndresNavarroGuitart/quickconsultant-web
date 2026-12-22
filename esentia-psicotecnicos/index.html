@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Psicotécnicos · ESENTIA RH (demo)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aviso-demo">Demo con datos ficticios. No cargues datos reales de postulantes. <button data-acc="reiniciar">Reiniciar ejemplo</button></div>
+<div class="marco">
+  <aside><img src="logo-esentia.webp" alt="ESENTIA Recursos Humanos" width="150"><p class="producto">Psicotécnicos</p><nav id="menu" aria-label="Secciones"></nav></aside>
+  <div class="cuerpo">
+    <header><label>Ver como <select id="rol"></select></label><span id="quien"></span></header>
+    <main id="vista" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<script src="js/datos.js"></script>
+<script src="js/reglas.js"></script>
+<script src="js/vistas.js"></script>
+<script src="js/candidatos.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
