@@ -135,3 +135,4 @@ td>.chip{white-space:nowrap}
 #fCargar>.dos .boton.pri{width:100%}
 [hidden]{display:none!important}
 @media(max-width:860px){.hechos small{white-space:normal}.barra.larga{grid-template-columns:150px 1fr 40px}}
+#cantidad{margin-top:36px;scroll-margin-top:20px}#cantidad .cab h2{font-size:20px;margin-bottom:4px}

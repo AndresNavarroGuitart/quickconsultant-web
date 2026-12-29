@@ -1,11 +1,11 @@
 // Datos inventados: ninguna persona, empresa ni matrícula es real.
 const ESTADOS = ['Recibido', 'En validación', 'Asignado', 'Turno confirmado', 'Evaluado', 'En revisión', 'Listo para enviar', 'Entregado', 'Devolución', 'Cerrado'];
 const ROLES = {
-  coord: { n: 'Coordinación', u: 'Paula Ríos', menu: ['tablero', 'casos', 'candidatos', 'agenda', 'indicadores', 'devolucion', 'cantidad', 'equipo', 'clientes', 'procedimiento'] },
+  coord: { n: 'Coordinación', u: 'Paula Ríos', menu: ['tablero', 'casos', 'candidatos', 'agenda', 'indicadores', 'devolucion', 'equipo', 'clientes', 'procedimiento'] },
   psi: { n: 'Psicóloga', u: 'Lic. Ana Torres', psi: 'p1', menu: ['tablero', 'cargar', 'casos', 'agenda', 'devolucion', 'procedimiento'] },
-  dir: { n: 'Dirección y Administración', u: 'Marta Sosa', menu: ['tablero', 'casos', 'candidatos', 'agenda', 'indicadores', 'devolucion', 'cantidad', 'equipo', 'clientes', 'procedimiento', 'registro'] },
+  dir: { n: 'Dirección y Administración', u: 'Marta Sosa', menu: ['tablero', 'casos', 'candidatos', 'agenda', 'indicadores', 'devolucion', 'equipo', 'clientes', 'procedimiento', 'registro'] },
 };
-const SECCIONES = { tablero: 'Tablero', casos: 'Casos', candidatos: 'Candidatos', agenda: 'Agenda', indicadores: 'Indicadores', cargar: 'Cargar psicotécnico', devolucion: 'Feedback psicólogos', cantidad: 'Cantidad de casos', equipo: 'Profesionales', clientes: 'Clientes y reglas', procedimiento: 'Procedimiento', registro: 'Registro de actividad' };
+const SECCIONES = { tablero: 'Tablero', casos: 'Casos', candidatos: 'Candidatos', agenda: 'Agenda', indicadores: 'Indicadores', cargar: 'Cargar psicotécnico', devolucion: 'Feedback psicólogos', equipo: 'Profesionales', clientes: 'Clientes y reglas', procedimiento: 'Procedimiento', registro: 'Registro de actividad' };
 const MOTIVOS = ['Descriptivo, no analítico', 'Gramática y redacción', 'Coherencia', 'Copia de otro informe', 'Conclusiones y recomendaciones', 'Lenguaje clínico', 'Técnicas', 'Competencias', 'Otro'];
 const NIVELES = ['Operativo', 'Administrativo', 'Comercial', 'Mando medio'];
 const TECNICAS = ['Entrevista semidirigida', 'Test gráfico A', 'Test gráfico B', 'Cuestionario de personalidad', 'Prueba de razonamiento', 'Prueba de atención'];

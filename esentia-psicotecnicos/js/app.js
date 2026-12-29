@@ -8,8 +8,9 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('v
 
 function pintar() {
   const [, sec = '', id] = location.hash.split('/');
-  const base = { caso: 'casos', informe: 'casos', candidato: 'candidatos', cliente: 'clientes' }[sec] || sec;
+  const base = { caso: 'casos', informe: 'casos', candidato: 'candidatos', cliente: 'clientes', cantidad: 'equipo' }[sec] || sec;
   if (!rol().menu.includes(base)) { location.replace('#/' + rol().menu[0]); return; }
+  if (sec === 'cantidad' && !S.psis.some(p => p.id === id)) { location.replace('#/equipo/cantidad'); return; }
   const n = pendientes().length;
   $('#menu').innerHTML = rol().menu.map(m => `<a href="#/${m}"${m === base ? ' aria-current="page"' : ''}>${m === 'devolucion' && es('psi') ? 'Mi feedback' : SECCIONES[m]}${m === 'tablero' && n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</a>`).join('');
   $('#rol').innerHTML = opciones(Object.entries(ROLES).map(([k, r]) => [k, r.n]), S.rol);
@@ -122,7 +123,7 @@ window.addEventListener('hashchange', () => { if (modal.open) modal.close();
   const [, sec, id] = location.hash.split('/');
   if (sec === 'candidato' && rol().menu.includes('candidatos') && S.candidatos.some(k => k.id === id)) { anotar(id, 'Abrió la ficha del candidato'); guardar(); }
   if (sec === 'informe') { const c = S.casos.find(x => x.id === id); entregaSel = null; if (c && puedeInforme(c)) { anotar(id, 'Abrió el informe', 'Entrega ' + c.versiones.length); guardar(); } }
-  pintar(); scrollTo(0, 0); $('#vista').focus({ preventScroll: true }); });
+  pintar(); scrollTo(0, 0); $('#vista').focus({ preventScroll: true }); if (sec === 'equipo' && id === 'cantidad') $('#cantidad').scrollIntoView(); });
 
 // Se abre desde Feedback psicólogos (id de la profesional) o desde la ficha (id del caso, que queda elegido)
 AC.devolucionNota = (id, c) => {

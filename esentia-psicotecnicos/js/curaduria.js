@@ -116,6 +116,7 @@ const aCurar = t => curar(t).reduce((o, k) => { const x = o.find(y => y.m === k.
 
 // ---- Cantidad de casos ----
 const TIPO_CASO = { '': 'Todos los tipos', 'tipo:Externo': 'Postulante externo', 'tipo:Interno': 'Postulante interno', ...Object.fromEntries(NIVELES.map(x => ['nivel:' + x, 'Nivel ' + x.toLowerCase()])), 'origen:Pedido de cliente': 'Pedido de cliente', 'origen:Proceso de selección': 'Proceso de selección propio' };
+const cabecera2 = (...a) => cabecera(...a).replace('<h1>', '<h2>').replace('</h1>', '</h2>');
 const filtroN = { mes: null, tipo: '', min: '0' };
 const mesCierre = c => iso(c.cerrado).slice(0, 7);
 const cerrados = () => S.casos.filter(c => c.estado === 'Cerrado' && c.cerrado && c.psi);
@@ -285,11 +286,11 @@ Object.assign(V, {
     const p = psi(id);
     if (id && p) {
       const l = contados().filter(c => c.psi === p.id).sort((a, b) => a.cerrado - b.cerrado);
-      return cabecera(h(p.n), `${l.length} ${l.length === 1 ? 'caso cerrado' : 'casos cerrados'} en ${mesTxt(filtroN.mes)}${filtroN.tipo ? ', ' + TIPO_CASO[filtroN.tipo].toLowerCase() : ''}`, `<div class="acciones" style="margin:0"><a class="boton" href="#/cantidad">Volver</a>${l.length ? btn('exportarCantidad', 'Exportar a Excel', p.id, 'pri') : ''}</div>`) + filtros +
+      return cabecera(h(p.n), `${l.length} ${l.length === 1 ? 'caso cerrado' : 'casos cerrados'} en ${mesTxt(filtroN.mes)}${filtroN.tipo ? ', ' + TIPO_CASO[filtroN.tipo].toLowerCase() : ''}`, `<div class="acciones" style="margin:0"><a class="boton" href="#/equipo/cantidad">Volver a Profesionales</a>${l.length ? btn('exportarCantidad', 'Exportar a Excel', p.id, 'pri') : ''}</div>`) + filtros +
         `<section class="panel"><h2>Casos que se contabilizan</h2>${l.length ? `<div class="tabla"><table><thead><tr><th class="num">N.º</th><th>Caso</th><th>Cliente y puesto</th><th>Tipo</th><th>Evaluación</th><th>Envío</th><th>Cierre</th></tr></thead><tbody>${l.map((c, i) => `<tr class="fila"><td class="num">${i + 1}</td><td><a href="#/caso/${c.id}"><b>${nom(c)}</b></a><small>${c.id}</small></td><td>${h(cli(c.cliente).n)}<small>${h(c.puesto)}</small></td><td>${c.tipo}<small>${c.nivel}. ${c.origen}</small></td><td>${fFecha(c.evaluacion)}</td><td>${fFecha(c.entregado)}</td><td>${fFecha(c.cerrado)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="suave">No hay casos cerrados con esos filtros.</p>'}</section>`;
     }
     const g = grupoCasos(), tot = g.reduce((s, x) => s + x.l.length, 0), max = Math.max(1, ...g.map(x => x.l.length)), cuenta = (l, k, v) => l.filter(c => c[k] === v).length;
-    return cabecera('Cantidad de casos', 'Psicotécnicos cerrados por cada profesional, para saber cuántos hay que abonarle. Cuenta el mes en que se cerró el caso.', g.length ? btn('exportarCantidad', 'Exportar a Excel', '', 'pri') : '') + filtros +
+    return cabecera2('Cantidad de casos', 'Psicotécnicos cerrados por cada profesional, para saber cuántos hay que abonarle. Cuenta el mes en que se cerró el caso.', g.length ? btn('exportarCantidad', 'Exportar a Excel', '', 'pri') : '') + filtros +
       (g.length ? `<section class="panel tabla"><table><thead><tr><th>Profesional</th><th class="num">Casos cerrados</th><th style="width:22%"></th><th class="num">Externos</th><th class="num">Internos</th>${NIVELES.map(x => `<th class="num">${x}</th>`).join('')}<th></th></tr></thead><tbody>${g.map(({ p: x, l }) => `<tr class="fila"><td><a href="#/cantidad/${x.id}"><b>${h(x.n)}</b></a><small>Matrícula ${h(x.mat)}</small></td><td class="num"><b style="font-size:17px">${l.length}</b></td><td><div class="riel"><i style="width:${l.length / max * 100}%"></i></div></td><td class="num">${cuenta(l, 'tipo', 'Externo')}</td><td class="num">${cuenta(l, 'tipo', 'Interno')}</td>${NIVELES.map(n => `<td class="num">${cuenta(l, 'nivel', n)}</td>`).join('')}<td><a class="boton chico" href="#/cantidad/${x.id}">Ver detalle</a></td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${tot}</b></td><td></td><td colspan="${NIVELES.length + 3}"></td></tr></tbody></table></section>` : '<div class="nota">No hay profesionales con esos filtros.</div>') +
       '<p class="suave">No cuenta casos en curso, ausentes ni cancelados.</p>';
   },
