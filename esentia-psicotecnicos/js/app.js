@@ -1,6 +1,6 @@
 // Navegación y acciones. El estado vive solo en esta pestaña (sessionStorage).
 const $ = s => document.querySelector(s), modal = $('#modal');
-const CLAVE = 'esentia-psico-demo-8';
+const CLAVE = 'esentia-psico-demo-9';
 const guardar = () => { try { sessionStorage.setItem(CLAVE, JSON.stringify(S)); } catch { /* sin almacenamiento: sigue en memoria */ } };
 const anotar = (caso, ac, det = '') => S.log.push({ t: Date.now(), u: rol().u, r: rol().n, caso, ac, det });
 let relojToast;
@@ -8,10 +8,10 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('v
 
 function pintar() {
   const [, sec = '', id] = location.hash.split('/');
-  const base = { caso: 'casos', candidato: 'candidatos', cliente: 'clientes' }[sec] || sec;
+  const base = { caso: 'casos', informe: 'casos', candidato: 'candidatos', cliente: 'clientes' }[sec] || sec;
   if (!rol().menu.includes(base)) { location.replace('#/' + rol().menu[0]); return; }
   const n = pendientes().length;
-  $('#menu').innerHTML = rol().menu.map(m => `<a href="#/${m}"${m === base ? ' aria-current="page"' : ''}>${SECCIONES[m]}${m === 'tablero' && n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</a>`).join('');
+  $('#menu').innerHTML = rol().menu.map(m => `<a href="#/${m}"${m === base ? ' aria-current="page"' : ''}>${m === 'devolucion' && es('psi') ? 'Mi feedback' : SECCIONES[m]}${m === 'tablero' && n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</a>`).join('');
   $('#rol').innerHTML = opciones(Object.entries(ROLES).map(([k, r]) => [k, r.n]), S.rol);
   $('#quien').textContent = rol().u;
   $('#vista').innerHTML = V[sec](id);
@@ -27,18 +27,6 @@ function abrir(html, alEnviar, ancho) {
 const pie = (txt, extra = '') => `<div class="acciones">${txt ? `<button class="boton pri">${txt}</button>` : ''}${extra}<button type="button" class="boton" data-acc="cerrarModal">${txt ? 'Volver' : 'Cerrar'}</button></div>`;
 const campo = (t, x) => `<label class="campo"><span>${t}</span>${x}</label>`;
 const listaControl = o => o.length ? `<ul class="control">${o.map(x => `<li>${chip({ n: x.n, txt: x.n === 'bad' ? 'Corregir' : 'Revisar' })} ${x.q ? `<b>“${h(x.q)}”</b>. ` : ''}${h(x.m)}</li>`).join('')}</ul>` : '<div class="nota ok">El control automático no encontró problemas.</div>';
-
-function editorInforme(c, texto, titulo, botones, alEnviar, previo = '') {
-  abrir(`<h2>${titulo}</h2>${previo}${campo('Texto del informe', `<textarea name="texto" rows="15" required>${h(texto)}</textarea>`)}<h3>Control automático</h3><div id="control"></div>${botones}`, alEnviar, true);
-  const ta = modal.querySelector('textarea');
-  const ver = () => { modal.querySelector('#control').innerHTML = listaControl(controlar(c, ta.value)); };
-  ta.oninput = ver; ver();
-}
-function nuevaVersion(c, texto) {
-  if (c.versiones.at(-1)?.texto === texto) return false;
-  c.versiones.push({ n: c.versiones.length + 1, autor: rol().u, t: Date.now(), texto });
-  return true;
-}
 
 const A = {
   reiniciar() { sembrar(); guardar(); location.hash = '#/tablero'; pintar(); toast('Ejemplo reiniciado'); },
@@ -93,57 +81,20 @@ const A = {
   evaluado(id, c) { if (!c.consent) return; if (c.evaluacion > Date.now()) c.evaluacion = Date.now(); c.estado = 'Evaluado'; listo(c, 'Marcó la evaluación como realizada', '', 'Evaluación registrada: empezaron a correr los plazos'); },
   ausente(id, c) { c.estado = 'Ausente'; listo(c, 'Registró una ausencia'); },
   reclamar(id, c) { c.reclamos++; listo(c, 'Reclamó el informe', psi(c.psi).n, 'Reclamo registrado'); },
-  entregar(id, c) {
-    const usadas = new Set(previosDe(c).flatMap(x => x.tecnicas)), corr = c.estado === 'A corregir';
-    if (!c.tecnicas.length) c.tecnicas = TECNICAS.slice(0, 3);
-    editorInforme(c, c.versiones.at(-1)?.texto || textoInforme(c, true), corr ? 'Corregir informe' : 'Entregar informe', pie('Entregar a revisión'), (d, f) => {
-      c.tecnicas = [...f.querySelectorAll('[name=tec]:checked')].map(x => x.value);
-      if (!c.tecnicas.length) return toast('Marcá al menos una técnica');
-      if (corr && c.versiones.at(-1).texto === d.texto) return toast('El informe no tiene cambios');
-      nuevaVersion(c, d.texto); c.borrador ??= Date.now(); c.revDesde = Date.now(); c.estado = 'En revisión';
-      listo(c, corr ? 'Entregó el informe corregido' : 'Entregó el informe', 'Versión ' + c.versiones.length, 'Informe entregado a revisión');
-    }, (corr ? `<div class="nota warn">${h(c.correcciones.at(-1).tipo)}: ${h(c.correcciones.at(-1).txt)}</div>` : '<p class="suave" style="margin-bottom:10px">Texto de ejemplo con errores a propósito, para probar el control.</p>') +
-      `<fieldset style="border:0;padding:0;margin:0 0 12px"><legend><b>Técnicas administradas</b></legend>${TECNICAS.map(t => `<label class="check"><input type="checkbox" name="tec" value="${t}"${c.tecnicas.includes(t) ? ' checked' : ''}> ${t}${usadas.has(t) && t !== TECNICAS[0] ? ' <span class="chip warn">Ya usada antes</span>' : ''}</label>`).join('')}</fieldset>`);
-  },
-  revisar(id, c) {
-    anotar(c.id, 'Abrió el informe', 'Versión ' + c.versiones.length); guardar();
-    editorInforme(c, c.versiones.at(-1).texto, 'Revisar informe', `<fieldset style="border:0;padding:0;margin:14px 0 0"><legend><b>Lista de control de quien revisa</b></legend>${auditoria(c).map(t => `<label class="check"><input type="checkbox" name="aud"> ${t}</label>`).join('')}</fieldset><p class="suave" style="margin:12px 0">Los cambios de forma se guardan como una versión nueva. Los de fondo vuelven a la psicóloga.</p>
-      <details><summary>Pedir una corrección de fondo</summary><div style="margin-top:10px">${campo('Motivo', `<select name="tipo">${opciones(MOTIVOS.map(x => [x, x]))}</select>`)}${campo('Qué hay que corregir', '<textarea name="txt" rows="2"></textarea>')}<button class="boton" value="pedir">Enviar a la psicóloga</button></div></details>
-      <div class="acciones"><button class="boton pri" value="aprobar">Aprobar informe</button><button type="button" class="boton" data-acc="cerrarModal">Volver</button></div>`, (d, f, b) => {
-      if (b?.value === 'pedir') {
-        if (!d.txt.trim()) return toast('Escribí qué hay que corregir');
-        nuevaVersion(c, d.texto); c.correcciones.push({ tipo: d.tipo, txt: d.txt.trim(), t: Date.now() }); c.estado = 'A corregir';
-        return listo(c, 'Pidió una corrección de fondo', d.tipo, 'Corrección enviada a la psicóloga');
-      }
-      const errores = controlar(c, d.texto).filter(x => x.n === 'bad').length;
-      if (errores) return toast(`Quedan ${errores} puntos por corregir antes de aprobar`);
-      if (f.querySelector('[name=aud]:not(:checked)')) return toast('Completá la lista de control antes de aprobar');
-      nuevaVersion(c, d.texto); c.dictamen = dictamenDe(d.texto); c.estado = 'Listo para enviar';
-      listo(c, 'Aprobó el informe', 'Versión ' + c.versiones.length, 'Informe aprobado');
-    });
-  },
-  verInforme(id, c) {
-    if (!puedeInforme(c)) return;
-    const v = c.versiones.at(-1); let t = h(v.texto);
-    for (const f of FRASES) t = t.replace(f.re, m => `<mark>${m}</mark>`);
-    anotar(c.id, 'Abrió el informe', 'Versión ' + v.n); guardar(); pintar();
-    abrir(`<h2>${h(cli(c.cliente).inf)}</h2><p class="suave" style="margin-bottom:12px">Versión ${v.n}. Esta apertura quedó registrada a nombre de ${h(rol().u)}.</p><div class="informe">${t}</div>${pie('')}`, null, true);
-  },
   enviar(id, c) {
-    abrir(`<h2>Enviar al cliente</h2><dl><dt>Cliente</dt><dd>${h(cli(c.cliente).n)}</dd><dt>Asunto</dt><dd>Nuevo informe disponible, ${c.id}</dd><dt>Archivo</dt><dd>${h(nombreArchivo(c))}</dd><dt>Acceso</dt><dd>${cli(c.cliente).entrega === 'Enlace seguro' ? `Enlace con código, vence en ${S.plazos.enlace} horas` : 'Carga en la plataforma del cliente'}</dd><dt>Leyenda</dt><dd>Información confidencial, de uso exclusivo para este proceso. No la reenvíes ni la copies.</dd></dl><p class="suave" style="margin:12px 0">El asunto no incluye el nombre del postulante. Es una propuesta: hoy sí lo lleva.</p><label class="check"><input type="checkbox" required> Verifiqué que el destinatario es el correcto</label>${pie('Enviar informe')}`, () => {
+    abrir(`<h2>Enviar al cliente</h2><dl><dt>Cliente</dt><dd>${h(cli(c.cliente).n)}</dd><dt>Asunto</dt><dd>Nuevo informe disponible, ${c.id}</dd><dt>Archivo</dt><dd>${h(nombreArchivo(c))}<br><span class="suave">Es la versión corregida y aprobada</span></dd><dt>Acceso</dt><dd>${cli(c.cliente).entrega === 'Enlace seguro' ? `Enlace con código, vence en ${S.plazos.enlace} horas` : 'Carga en la plataforma del cliente'}</dd><dt>Leyenda</dt><dd>Información confidencial, de uso exclusivo para este proceso. No la reenvíes ni la copies.</dd></dl><p class="suave" style="margin:12px 0">El asunto no incluye el nombre del postulante. Es una propuesta: hoy sí lo lleva.</p><label class="check"><input type="checkbox" required> Verifiqué que el destinatario es el correcto</label>${pie('Enviar informe')}`, () => {
       c.entregado = Date.now(); c.estado = 'Entregado'; listo(c, 'Envió el informe al cliente', cli(c.cliente).entrega, 'Envío simulado: no salió ningún mail');
     });
   },
   devolucion(id, c) {
     abrir(`<h2>Agendar devolución</h2><div class="mitad">${campo('Fecha', `<input type="date" name="f" required min="${iso(Date.now())}" value="${iso(moverHabil(Date.now(), 12))}">`)}${campo('Hora', '<input type="time" name="h" required value="11:00">')}</div><label class="check"><input type="checkbox" required> El cliente dio el OK</label>${pie('Agendar')}`, d => { c.devolucion = new Date(d.f + 'T' + d.h).getTime(); c.estado = 'Devolución'; listo(c, 'Agendó la devolución', fDT(c.devolucion)); });
   },
-  cerrar(id, c) { const d = c.estado === 'Devolución'; c.estado = 'Cerrado'; listo(c, d ? 'Registró la devolución y cerró el caso' : 'Cerró el caso'); },
+  cerrar(id, c) { const d = c.estado === 'Devolución'; c.estado = 'Cerrado'; c.cerrado = Date.now(); listo(c, d ? 'Registró la devolución y cerró el caso' : 'Cerró el caso'); },
   cancelar(id, c) { abrir(`<h2>Cancelar caso</h2><p style="margin-bottom:12px">El caso no se borra: queda cancelado con su historia.</p>${campo('Motivo', '<input name="m" required maxlength="140">')}${pie('Cancelar caso')}`, d => { c.motivo = d.m; c.estado = 'Cancelado'; listo(c, 'Canceló el caso', d.m); }); },
   exportar() {
     const cs = mesSel === 'todos' ? Object.values(V._mesesKpi()).flat() : V._mesesKpi()[mesSel];
-    const celda = x => { x = String(x ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
-    const filas = [['Mes', 'Cliente', 'Caso', 'Psi asignada', 'Fecha evaluación', 'Vencimiento', 'Fecha envío', '¿Cumplió plazo?', '¿Puesto completo?', '¿Retrabajo?', 'Reclamos'], ...cs.map(c => [iso(c.evaluacion).slice(0, 7), cli(c.cliente).n, c.id, psi(c.psi).n, iso(c.evaluacion), iso(vCli(c)), c.entregado ? iso(c.entregado) : '', cumplio(c), c.dp === 'cliente' ? 'SI' : 'NO', c.correcciones.length ? 'SI' : 'NO', c.reclamos])];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.map(celda).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'registro-operativo-' + mesSel + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const filas = [['Mes', 'Cliente', 'Caso', 'Psi asignada', 'Fecha evaluación', 'Vencimiento', 'Fecha envío', '¿Cumplió plazo?', '¿Puesto completo?', '¿Retrabajo?', 'Reclamos'], ...cs.map(c => [iso(c.evaluacion).slice(0, 7), cli(c.cliente).n, c.id, psi(c.psi).n, new Date(c.evaluacion), new Date(vCli(c)), c.entregado ? new Date(c.entregado) : '', cumplio(c), c.dp === 'cliente' ? 'SI' : 'NO', c.correcciones.length ? 'SI' : 'NO', c.reclamos])];
+    excel('registro-operativo-' + mesSel, [['Registro operativo', filas]]);
     listo(null, 'Exportó el registro operativo', mesSel + ', ' + cs.length + ' casos', 'Archivo exportado, sin nombres ni DNI');
   },
   feriado() { const f = $('#nuevoFeriado').value; if (!f || S.feriados.includes(f)) return toast('Elegí una fecha que no esté en la lista'); S.feriados.push(f); listo(null, 'Agregó un feriado', f); },
@@ -170,17 +121,18 @@ document.addEventListener('change', e => {
 window.addEventListener('hashchange', () => { if (modal.open) modal.close();
   const [, sec, id] = location.hash.split('/');
   if (sec === 'candidato' && rol().menu.includes('candidatos') && S.candidatos.some(k => k.id === id)) { anotar(id, 'Abrió la ficha del candidato'); guardar(); }
+  if (sec === 'informe') { const c = S.casos.find(x => x.id === id); entregaSel = null; if (c && puedeInforme(c)) { anotar(id, 'Abrió el informe', 'Entrega ' + c.versiones.length); guardar(); } }
   pintar(); scrollTo(0, 0); $('#vista').focus({ preventScroll: true }); });
 
 AC.devolucionNota = id => {
   const p = psi(id);
-  abrir(`<h2>Registrar devolución</h2><p class="suave" style="margin-bottom:12px">${h(p.n)} la ve en Devoluciones. Queda registrada con fecha y autor.</p>${campo('Tema', `<select name="tema">${opciones(MOTIVOS.map(x => [x, x]))}</select>`)}${campo('Devolución', '<textarea name="txt" rows="4" required maxlength="800" placeholder="Qué está bien, qué cambiar y un ejemplo"></textarea>')}${pie('Guardar devolución')}`, d => {
-    if (!d.txt.trim()) return toast('Escribí la devolución');
+  abrir(`<h2>Registrar feedback</h2><p class="suave" style="margin-bottom:12px">${h(p.n)} lo ve en Mi feedback. Queda registrado con fecha y autor.</p>${campo('Tema', `<select name="tema">${opciones(MOTIVOS.map(x => [x, x]))}</select>`)}${campo('Feedback', '<textarea name="txt" rows="4" required maxlength="800" placeholder="Qué está bien, qué cambiar y un ejemplo"></textarea>')}${pie('Guardar feedback')}`, d => {
+    if (!d.txt.trim()) return toast('Escribí el feedback');
     (p.devoluciones ||= []).push({ t: Date.now(), u: rol().u, tema: d.tema, txt: d.txt.trim() });
-    listo(null, 'Registró una devolución', p.n + ': ' + d.tema, 'Devolución guardada');
+    listo(null, 'Registró feedback', p.n + ': ' + d.tema, 'Feedback guardado');
   });
 };
 Object.assign(A, AC);
 try { S = JSON.parse(sessionStorage.getItem(CLAVE)); } catch { S = null; }
-if (!S || S.v !== 8) sembrar();
+if (!S || S.v !== 9) sembrar();
 pintar();

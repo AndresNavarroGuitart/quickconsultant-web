@@ -51,19 +51,6 @@ function sugerirPsi(c) {
   }).sort((a, b) => b.pts - a.pts);
 }
 
-const FRASES = [
-  ['apt[oa]s?', 'No se puede usar "Apto". Usá uno de los tres resultados definidos.'],
-  ['(?:se evidencia|tiene) un perfil', 'Describí la conducta observada, sin hablar de "perfil".'],
-  ['su personalidad', 'Reemplazá por la competencia o conducta concreta.'],
-  ['es una persona que', 'Empezá directamente por la conducta.'],
-  ['(?:su )?modalidad de (?:procesamiento|pensamiento)', 'Usá lenguaje organizacional.'],
-  ['flexibilidad cognitiva', 'Sugerencia: "capacidad para adaptar su enfoque ante los cambios".'],
-  ['acorde a(?:l| su) (?:nivel de instrucción|edad)', 'Expresión a eliminar.'],
-  ['(?:padre|madre) se encuentra fallecid[oa]', 'Dato personal que no corresponde al informe.'],
-  ['estilo informal|vestimenta', 'No se describe la vestimenta.'],
-  ['subordinad[oa]s?', 'Usá "colaboradores" o "equipo a cargo".'],
-  ['observamos|consideramos|evaluamos|concluimos', 'El informe se escribe en singular o impersonal.'],
-].map(([x, m]) => ({ re: new RegExp('(?<!\\p{L})(?:' + x + ')(?!\\p{L})', 'giu'), m }));
 const APARTADOS = ['HISTORIA LABORAL', 'ASPECTOS INTELECTUALES', 'MODALIDAD RELACIONAL', 'MOTIVACIONES Y EXPECTATIVAS', 'FORTALEZAS Y ÁREAS DE OPORTUNIDAD', 'CONCLUSIONES', 'TÉCNICAS ADMINISTRADAS'];
 
 // Controles de la auditoría (4.1 y 4.2) que necesitan criterio humano
@@ -95,31 +82,28 @@ function copias(c, t) {
       const b = tejasDe(x, sec); if (b.size < 12) continue;
       let n = 0; for (const z of b) if (a.has(z)) n++;
       const r = n / Math.min(a.size, b.size);
-      if (r >= .8 && (!mejor || r > mejor.r)) mejor = { x, r };
+      if (r >= S.umbral / 100 && (!mejor || r > mejor.r)) mejor = { x, r };
     }
     if (mejor) o.push({ sec, ...mejor });
   }
   return o;
 }
-const RELATO = /(?<!\p{L})(?:refiere|comenta|manifiesta|relata|menciona|expresa|señala|dice)\s+que(?!\p{L})/giu;
 
 function dictamenDe(t) {
   const s = (t.split('CONCLUSIONES')[1] || '').split('TÉCNICAS ADMINISTRADAS')[0];
   return /NO RECOMENDABLE/.test(s) ? 'No recomendable' : /RECOMENDABLE CON OBSERVACIONES/.test(s) ? 'Recomendable con observaciones' : /RECOMENDABLE/.test(s) ? 'Recomendable' : null;
 }
+// Lo que las reglas no corrigen solas. n: 'bad' no deja aprobar, 'warn' avisa.
 function controlar(c, t) {
-  const o = [], p = psi(c.psi), error = (m, q) => o.push({ n: 'bad', m, q }), aviso = m => o.push({ n: 'warn', m });
-  for (const f of FRASES) for (const m of t.matchAll(f.re)) error(f.m, m[0]);
-  for (const a of APARTADOS) if (!t.includes(a)) error('Falta el apartado ' + a + '.');
-  if (!dictamenDe(t)) error('Las conclusiones no indican uno de los tres resultados definidos.');
-  if (!t.includes(p.n) || !t.includes(p.mat)) error('Falta el nombre o la matrícula de la profesional al pie.');
-  if (/["“][^"”]{8,}["”]/.test(t.replace(/MOTIVACIONES Y EXPECTATIVAS[\s\S]*?(?=FORTALEZAS|$)/, ''))) error('Hay citas textuales fuera de Motivaciones y expectativas.');
-  for (const k of copias(c, t)) error(`El apartado ${k.sec.charAt(0) + k.sec.slice(1).toLowerCase()} coincide en un ${Math.round(k.r * 100)}% con el informe del caso ${k.x.id} (${new Date(k.x.evaluacion).toLocaleDateString('es-AR')}). Tiene que describir a esta persona.`);
-  for (const sec of ['ASPECTOS INTELECTUALES', 'MODALIDAD RELACIONAL', 'FORTALEZAS Y ÁREAS DE OPORTUNIDAD', 'CONCLUSIONES']) for (const m of apartado(t, sec).matchAll(RELATO)) o.push({ n: 'warn', q: m[0], m: 'Relata la entrevista en lugar de analizar. Pasalo a una conclusión sobre la persona y el puesto.' });
+  const o = [], p = psi(c.psi), K = S.controles, error = (m, q) => o.push({ n: 'bad', m, q }), aviso = m => o.push({ n: 'warn', m });
+  for (const r of S.reglas) if (r.activa && r.accion === 'avisar') for (const m of t.matchAll(reDe(r))) if (aplica(r, t, m.index)) o.push({ n: r.bloquea ? 'bad' : 'warn', m: r.motivo, q: m[0], r: r.id });
+  if (K.apartados) for (const a of APARTADOS) if (!t.includes(a)) error('Falta el apartado ' + a + '.');
+  if (K.resultado && !dictamenDe(t)) error('Las conclusiones no indican uno de los tres resultados: Recomendable, Recomendable con observaciones o No recomendable.');
+  if (K.pie && (!t.includes(p.n) || !t.includes(p.mat))) error('Falta el nombre o la matrícula de la profesional al pie.');
+  if (K.citas && /["“][^"”]{8,}["”]/.test(t.replace(/MOTIVACIONES Y EXPECTATIVAS[\s\S]*?(?=FORTALEZAS|$)/, ''))) error('Hay citas textuales fuera de Motivaciones y expectativas.');
+  if (K.copias) for (const k of copias(c, t)) error(`El apartado ${k.sec.charAt(0) + k.sec.slice(1).toLowerCase()} coincide en un ${Math.round(k.r * 100)}% con el informe del caso ${k.x.id} (${new Date(k.x.evaluacion).toLocaleDateString('es-AR')}). Tiene que describir a esta persona.`);
   const conc = apartado(t, 'CONCLUSIONES');
-  if (conc && !/se sugiere|se recomienda|recomendaci/i.test(conc)) aviso('Las conclusiones no incluyen recomendaciones (por ejemplo, "Se sugiere...").');
-  if (/\S {2,}\S/.test(t)) aviso('Hay dobles espacios.');
-  if (/•/.test(t)) aviso('Las viñetas deben ser ❑.');
+  if (K.recom && conc && !/se sugiere|se recomienda|recomendaci/i.test(conc)) aviso('Las conclusiones no incluyen recomendaciones (por ejemplo, "Se sugiere...").');
   const rep = previosDe(c).flatMap(x => x.tecnicas).filter(x => c.tecnicas.includes(x) && x !== TECNICAS[0]);
   if (rep.length) aviso('Técnicas ya usadas en una evaluación previa: ' + [...new Set(rep)].join(', ') + '.');
   return o;
@@ -175,7 +159,7 @@ const SOP = [
     ['3.3', 'Enviar agradecimiento', 'Psicóloga', 'Al finalizar', 'Casilla opcional', 'def']]],
   ['4. Auditoría de calidad', [
     ['4.1', 'Auditar forma y diseño', 'Coordinación', '12 h hábiles', 'Nombre de archivo automático y lista de control', 'ok'],
-    ['4.2', 'Auditar lenguaje y coherencia', 'Coordinación', '12 h hábiles', 'Control automático de frases, copias de otros informes, relato y recomendaciones. Lo de fondo vuelve a la psicóloga', 'ok']]],
+    ['4.2', 'Auditar lenguaje y coherencia', 'Coordinación', '12 h hábiles', 'Las reglas de curaduría corrigen la forma y queda el detalle, con el original y el corregido. Lo de fondo vuelve a la psicóloga', 'ok']]],
   ['5. Entrega y registro', [
     ['5.1', 'Enviar el informe al cliente', 'Coordinación', '24 h desde el informe', 'Enlace con vencimiento, o plataforma del cliente', 'sim'],
     ['5.2', 'Registrar la entrega y guardar el informe', 'Coordinación', 'En el mismo acto', 'La fecha se registra sola', 'ok'],
