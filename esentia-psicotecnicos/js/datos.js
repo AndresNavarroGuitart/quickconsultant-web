@@ -147,6 +147,9 @@ function sembrar() {
 
   for (const c of S.casos) for (const v of c.versiones) v.cambios = curar(v.texto);
 
+  const ej = S.casos.find(c => c.estado === 'A corregir');
+  psi(ej.psi).devoluciones.push({ caso: ej.id, t: a(0, 8, 40), u: 'Paula Ríos', tema: 'Coherencia', txt: 'El área de oportunidad está bien identificada. Falta que la conclusión explique cómo impacta en el puesto.' });
+
   // Registro inicial, a partir de las fechas de cada caso
   for (const c of S.casos) {
     const pn = c.psi && nombrePsi(c.psi), H = 36e5, evaluado = c.evaluacion && !['Turno confirmado', 'Ausente'].includes(c.estado);

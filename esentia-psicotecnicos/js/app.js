@@ -124,12 +124,16 @@ window.addEventListener('hashchange', () => { if (modal.open) modal.close();
   if (sec === 'informe') { const c = S.casos.find(x => x.id === id); entregaSel = null; if (c && puedeInforme(c)) { anotar(id, 'Abrió el informe', 'Entrega ' + c.versiones.length); guardar(); } }
   pintar(); scrollTo(0, 0); $('#vista').focus({ preventScroll: true }); });
 
-AC.devolucionNota = id => {
-  const p = psi(id);
-  abrir(`<h2>Registrar feedback</h2><p class="suave" style="margin-bottom:12px">${h(p.n)} lo ve en Mi feedback. Queda registrado con fecha y autor.</p>${campo('Tema', `<select name="tema">${opciones(MOTIVOS.map(x => [x, x]))}</select>`)}${campo('Feedback', '<textarea name="txt" rows="4" required maxlength="800" placeholder="Qué está bien, qué cambiar y un ejemplo"></textarea>')}${pie('Guardar feedback')}`, d => {
+// Se abre desde Feedback psicólogos (id de la profesional) o desde la ficha (id del caso, que queda elegido)
+AC.devolucionNota = (id, c) => {
+  if (!es('coord')) return;
+  const p = psi(c ? c.psi : id), suyos = S.casos.filter(x => x.psi === p.id && x.estado !== 'Cancelado').sort((a, b) => b.recibido - a.recibido);
+  const grupo = (t, l) => l.length ? `<optgroup label="${t}">${opciones(l.map(x => [x.id, `${x.apellido}, ${x.nombre} · ${x.id} · ${cli(x.cliente).n}`]), c?.id)}</optgroup>` : '';
+  abrir(`<h2>Registrar feedback</h2><p class="suave" style="margin-bottom:12px">${h(p.n)} lo ve en Mi feedback. Queda registrado con fecha y autor.</p>${campo('Caso de ' + h(p.n), `<select name="caso" required><option value="">Elegí un caso</option><option value="general">Feedback general, sin un caso puntual</option>${grupo('En curso', suyos.filter(x => x.estado !== 'Cerrado'))}${grupo('Cerrados', suyos.filter(x => x.estado === 'Cerrado'))}</select>`)}${campo('Tema', `<select name="tema">${opciones(MOTIVOS.map(x => [x, x]))}</select>`)}${campo('Feedback', '<textarea name="txt" rows="4" required maxlength="800" placeholder="Qué está bien, qué cambiar y un ejemplo"></textarea>')}${pie('Guardar feedback')}`, d => {
     if (!d.txt.trim()) return toast('Escribí el feedback');
-    (p.devoluciones ||= []).push({ t: Date.now(), u: rol().u, tema: d.tema, txt: d.txt.trim() });
-    listo(null, 'Registró feedback', p.n + ': ' + d.tema, 'Feedback guardado');
+    const ref = suyos.find(x => x.id === d.caso); if (!ref && d.caso !== 'general') return toast('Elegí a qué caso se refiere');
+    (p.devoluciones ||= []).push({ caso: ref?.id, t: Date.now(), u: rol().u, tema: d.tema, txt: d.txt.trim() });
+    listo(ref, 'Registró feedback', p.n + ': ' + d.tema, 'Feedback guardado');
   });
 };
 Object.assign(A, AC);

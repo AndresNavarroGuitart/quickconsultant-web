@@ -211,11 +211,17 @@ function rutaCaso(c, prev) {
   }).join('')}</ol></section>
   ${fuera.length ? plegA('otros', 'Otros movimientos', 'Aperturas, archivos y cambios: ' + fuera.length) + listaLog(fuera.slice().reverse()) + plegZ : ''}`;
 }
+const refCaso = x => { const c = S.casos.find(y => y.id === x.caso); return c ? `Sobre el caso <a href="#/caso/${c.id}">${c.id}, ${nom(c)}</a>` : 'Feedback general'; };
 function panelInforme(c) {
   if (!c.versiones.length) return '';
   const v = c.versiones.at(-1), n = v.cambios.filter(x => x.est !== 'no').length, p = controlar(c, corregidoDe(v)).length;
   return `<section class="panel"><h2>Informe</h2><dl><dt>Original</dt><dd>${h(v.autor)}<br><span class="suave">${fDT(v.t)}${v.archivo ? ', ' + h(v.archivo) : ''}</span></dd><dt>Corregido</dt><dd>${n} ${n === 1 ? 'corrección' : 'correcciones'} de forma${p && c.estado === 'En revisión' ? `<br>${chip({ n: 'warn', txt: p + ' por resolver' })}` : ''}</dd><dt>Resultado</dt><dd>${h(c.dictamen || 'Pendiente de aprobación')}</dd></dl>
-    ${c.correcciones.length ? `<h3 style="margin-top:16px">Correcciones de fondo pedidas</h3><ul class="log">${c.correcciones.map(x => `<li><b>${h(x.tipo)}:</b> ${h(x.txt)}<small>${fDT(x.t)}</small></li>`).join('')}</ul>` : ''}<div class="acciones"><a class="boton" href="#/informe/${c.id}">Ver original y corregido</a></div></section>`;
+    ${c.correcciones.length ? `<h3 style="margin-top:16px">Correcciones de fondo pedidas</h3><ul class="log">${c.correcciones.map(x => `<li><b>${h(x.tipo)}:</b> ${h(x.txt)}<small>${fDT(x.t)}</small></li>`).join('')}</ul>` : ''}<div class="acciones"><a class="boton" href="#/informe/${c.id}">Ver original y corregido</a></div></section>` + panelFeedback(c);
+}
+function panelFeedback(c) {
+  const l = (psi(c.psi)?.devoluciones || []).filter(x => x.caso === c.id).sort((a, b) => b.t - a.t);
+  if (!l.length && !es('coord')) return '';
+  return `<section class="panel"><h2>Feedback a la psicóloga</h2>${l.length ? `<ul class="log">${l.map(x => `<li><b>${h(x.tema)}:</b> ${h(x.txt)}<small>${fDT(x.t)} · ${h(x.u)}</small></li>`).join('')}</ul>` : '<p class="suave">Sin feedback sobre este caso.</p>'}${es('coord') ? `<div class="acciones">${btn('devolucionNota', 'Registrar feedback', c.id)}</div>` : ''}</section>`;
 }
 
 // ---- Pantallas ----
