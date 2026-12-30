@@ -14,7 +14,8 @@ function pintar() {
   const n = pendientes().length;
   $('#menu').innerHTML = rol().menu.map(m => `<a href="#/${m}"${m === base ? ' aria-current="page"' : ''}>${m === 'devolucion' && es('psi') ? 'Mi feedback' : SECCIONES[m]}${m === 'tablero' && n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</a>`).join('');
   $('#rol').innerHTML = opciones(Object.entries(ROLES).map(([k, r]) => [k, r.n]), S.rol);
-  $('#quien').textContent = rol().u;
+  if (es('psi')) $('#quien').innerHTML = `<select data-verpsi aria-label="Qué psicóloga">${opciones(S.psis.filter(p => p.activa || p.id === rol().psi).map(p => [p.id, p.n]), rol().psi)}</select>`;
+  else $('#quien').textContent = rol().u;
   $('#vista').innerHTML = V[sec](id);
 }
 const listo = (c, ac, det, msg) => { anotar(c && c.id, ac, det); guardar(); if (modal.open) modal.close(); pintar(); toast(msg || ac); };
@@ -61,7 +62,8 @@ const A = {
   },
   confirmar(id, c) { c.estado = 'En validación'; listo(c, 'Confirmó la recepción al cliente'); },
   antecedentes(id, c) { c.antec = true; const n = previosDe(c).length; listo(c, 'Verificó antecedentes por DNI', n ? n + ' evaluación previa' : 'Sin evaluaciones previas'); },
-  asignar(id, c, b) { if (!es('coord') || c.estado !== 'En validación' || faltantes(c).length) return; c.psi = b.dataset.psi; c.asignado = Date.now(); c.estado = 'Asignado'; listo(c, 'Asignó profesional', psi(c.psi).n, 'Profesional asignada: ya tiene el legajo en su bandeja'); },
+  verCasos(id) { Object.assign(filtro, { q: '', est: 'curso', cli: '', psi: id }); location.hash = '#/casos'; },
+  asignar(id, c, b) { if (!es('coord') || c.estado !== 'En validación' || faltantes(c).length || !psi(b.dataset.psi).cli.includes(c.cliente)) return; c.psi = b.dataset.psi; c.asignado = Date.now(); c.estado = 'Asignado'; listo(c, 'Asignó profesional', psi(c.psi).n, `Caso asignado a ${psi(c.psi).n}: ya figura en su lista`); },
   mensaje(id, c) {
     const conf = c.estado === 'Turno confirmado';
     abrir(`<h2>${conf ? 'Confirmación del turno' : 'Convocatoria'}</h2><div class="nota">${conf ? `Hola ${h(c.nombre)}. Te confirmo la evaluación para el ${fDT(c.evaluacion)}. Conectate desde una computadora con cámara y micrófono, en un lugar silencioso y con auriculares. Tené a mano 4 hojas blancas A4 y un lápiz negro con punta.` : `Hola ${h(c.nombre)}. Me comunico de ESENTIA RH para coordinar tu evaluación. Dura como mínimo una hora y media. ¿Qué día y horario te queda cómodo?`}</div><p class="suave">Texto de ejemplo: falta cargar los mensajes oficiales.</p>${pie('')}`);
@@ -110,6 +112,7 @@ document.addEventListener('input', e => { if (e.target.dataset.filtro === 'q') {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value, si = v === true ? 'Sí' : v === false ? 'No' : v;
   if (t.id === 'rol') { S.rol = v; filtro.psi = ''; guardar(); return pintar(); }
+  if ('verpsi' in d) { S.verPsi = v; Object.assign(filtro, { q: '', cli: '' }); guardar(); const [, sec, id] = location.hash.split('/'); if (id) location.hash = '#/' + (sec === 'cargar' ? 'cargar' : 'casos'); else pintar(); return; }
   if ('devpsi' in d) { location.hash = '#/devolucion/' + v; return; }
   if ('mes' in d) { mesSel = v; return pintar(); }
   if (d.filtro && d.filtro !== 'q') { filtro[d.filtro] = v; $('#resultado').innerHTML = V._resultado(); }

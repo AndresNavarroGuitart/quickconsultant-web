@@ -26,7 +26,8 @@ const faltantes = c => [!(c.busca || '').trim() && 'qué busca el cliente', !c.c
 const registroCompleto = c => c.archivado && (c.origen !== 'Proceso de selección' || c.hr);
 const requiereDev = c => { const d = cli(c.cliente).dev; return d === 'Siempre' || (d === 'Solo internos' && c.tipo === 'Interno' && !!c.quiereDev) || (d === 'A pedido' && !!c.quiereDev); };
 
-const rol = () => ROLES[S.rol];
+// En la vista Psicóloga se elige a cuál mirar (S.verPsi). Sin elección, la del ejemplo.
+const rol = () => { const r = ROLES[S.rol], p = S.rol === 'psi' && psi(S.verPsi); return p ? { ...r, u: p.n, psi: p.id } : r; };
 const es = (...r) => r.includes(S.rol);
 const visible = c => !es('psi') || c.psi === rol().psi;
 const visibles = () => S.casos.filter(visible);
