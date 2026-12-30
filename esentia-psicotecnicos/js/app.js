@@ -61,7 +61,7 @@ const A = {
   },
   confirmar(id, c) { c.estado = 'En validación'; listo(c, 'Confirmó la recepción al cliente'); },
   antecedentes(id, c) { c.antec = true; const n = previosDe(c).length; listo(c, 'Verificó antecedentes por DNI', n ? n + ' evaluación previa' : 'Sin evaluaciones previas'); },
-  asignar(id, c, b) { c.psi = b.dataset.psi; c.asignado = Date.now(); c.estado = 'Asignado'; listo(c, 'Asignó profesional', psi(c.psi).n, 'Profesional asignada: ya tiene el legajo en su bandeja'); },
+  asignar(id, c, b) { if (!es('coord') || c.estado !== 'En validación' || faltantes(c).length) return; c.psi = b.dataset.psi; c.asignado = Date.now(); c.estado = 'Asignado'; listo(c, 'Asignó profesional', psi(c.psi).n, 'Profesional asignada: ya tiene el legajo en su bandeja'); },
   mensaje(id, c) {
     const conf = c.estado === 'Turno confirmado';
     abrir(`<h2>${conf ? 'Confirmación del turno' : 'Convocatoria'}</h2><div class="nota">${conf ? `Hola ${h(c.nombre)}. Te confirmo la evaluación para el ${fDT(c.evaluacion)}. Conectate desde una computadora con cámara y micrófono, en un lugar silencioso y con auriculares. Tené a mano 4 hojas blancas A4 y un lápiz negro con punta.` : `Hola ${h(c.nombre)}. Me comunico de ESENTIA RH para coordinar tu evaluación. Dura como mínimo una hora y media. ¿Qué día y horario te queda cómodo?`}</div><p class="suave">Texto de ejemplo: falta cargar los mensajes oficiales.</p>${pie('')}`);
